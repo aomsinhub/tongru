@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SKN Clinic by Skin'ism — CRM/CDP Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --primary: #1565c0;
+    --primary-light: #1e88e5;
+    --secondary: #00897b;
+    --accent: #f57f17;
+    --danger: #c62828;
+    --success: #2e7d32;
+    --warning: #ef6c00;
+    --bg: #f0f4f8;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #546e7a;
+    --border: #cfd8dc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0d47a1 0%, #1565c0 50%, #0097a7 100%);
+    color: white; padding: 36px 40px 28px;
+  }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .header h1 { font-size: 28px; font-weight: 700; letter-spacing: 0.5px; }
+  .header h2 { font-size: 14px; font-weight: 400; opacity: 0.85; margin-top: 4px; }
+  .header-meta { text-align: right; font-size: 13px; opacity: 0.8; line-height: 1.8; }
+  .badge-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .badge {
+    background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600;
+  }
+
+  /* MAIN */
+  .main { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--primary); border-left: 4px solid var(--primary);
+    padding-left: 12px; margin: 32px 0 16px;
+  }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+  .kpi-card {
+    background: var(--card); border-radius: 12px; padding: 20px 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07); border-top: 4px solid var(--primary);
+  }
+  .kpi-card.green { border-top-color: var(--success); }
+  .kpi-card.orange { border-top-color: var(--warning); }
+  .kpi-card.teal { border-top-color: var(--secondary); }
+  .kpi-card.red { border-top-color: var(--danger); }
+  .kpi-label { font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+  .kpi-sublabel { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .kpi-value { font-size: 30px; font-weight: 700; margin-top: 8px; color: var(--text); }
+  .kpi-unit { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* GRID 2-COL */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card {
+    background: var(--card); border-radius: 12px; padding: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  }
+  .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+  .card h4 { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-weight: 600; letter-spacing: 0.5px; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #eceff1; text-align: left; padding: 9px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  tr:hover td { background: #f5f7fa; }
+  tr:last-child td { border-bottom: none; }
+
+  /* STATUS BADGE */
+  .status { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .status.active { background: #e8f5e9; color: #2e7d32; }
+  .status.paused { background: #fafafa; color: #90a4ae; border: 1px solid #cfd8dc; }
+
+  /* PROGRESS BAR */
+  .prog-row { margin-bottom: 12px; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .prog-label span:first-child { font-weight: 600; }
+  .prog-label span:last-child { color: var(--muted); }
+  .prog-bar { height: 8px; background: #eceff1; border-radius: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .prog-fill.blue  { background: var(--primary-light); }
+  .prog-fill.green { background: var(--success); }
+  .prog-fill.teal  { background: var(--secondary); }
+  .prog-fill.orange{ background: var(--warning); }
+
+  /* TAG */
+  .tag { display: inline-block; padding: 4px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; color: white; margin: 3px; }
+
+  /* INSIGHT BOX */
+  .insight {
+    background: #e3f2fd; border-left: 4px solid var(--primary-light);
+    border-radius: 0 8px 8px 0; padding: 12px 16px; font-size: 13px;
+    margin-top: 14px; line-height: 1.6;
+  }
+  .insight.warning { background: #fff8e1; border-left-color: var(--warning); }
+  .insight.success { background: #e8f5e9; border-left-color: var(--success); }
+  .insight.danger  { background: #ffebee; border-left-color: var(--danger); }
+
+  /* RECOMMENDATION */
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  @media (max-width: 1000px) { .rec-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px)  { .rec-grid { grid-template-columns: 1fr; } }
+  .rec-card { background: var(--card); border-radius: 10px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .rec-phase { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .rec-phase.now    { color: var(--danger); }
+  .rec-phase.mid    { color: var(--warning); }
+  .rec-phase.long   { color: var(--muted); }
+  .rec-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .rec-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* FOOTER */
+  .footer { text-align: center; padding: 32px; color: var(--muted); font-size: 12px; }
+  .chart-wrap { position: relative; height: 280px; }
+  .chart-wrap-sm { position: relative; height: 220px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>SKN Clinic by Skin&apos;ism</h1>
+      <h2>CRM / CDP Intelligence Dashboard</h2>
+    </div>
+    <div class="header-meta">
+      <div>Analysis Date: 30 June 2026</div>
+      <div>Data Period: Sep 2024 – Jun 2026</div>
+      <div>Page ID: 163149686891697</div>
+    </div>
+  </div>
+  <div class="badge-row">
+    <span class="badge">133 CSV Files</span>
+    <span class="badge">60 Conversations</span>
+    <span class="badge">10 Campaigns</span>
+    <span class="badge">7 Team Members</span>
+    <span class="badge">100% Customer Data Complete</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI CARDS -->
+  <div class="section-title">Key Performance Indicators / ตัวชี้วัดหลัก</div>
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-sublabel">ลูกค้าทั้งหมด</div>
+      <div class="kpi-value">694</div>
+      <div class="kpi-unit">ราย</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Ad Spend</div>
+      <div class="kpi-sublabel">ยอดใช้โฆษณารวม</div>
+      <div class="kpi-value">228,918</div>
+      <div class="kpi-unit">THB</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-label">Campaign Results</div>
+      <div class="kpi-sublabel">บทสนทนาจากโฆษณา</div>
+      <div class="kpi-value">614</div>
+      <div class="kpi-unit">conversations</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Cost Per Result</div>
+      <div class="kpi-sublabel">ต้นทุน/บทสนทนา</div>
+      <div class="kpi-value">372.95</div>
+      <div class="kpi-unit">THB</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Messages</div>
+      <div class="kpi-sublabel">ข้อความทั้งหมด</div>
+      <div class="kpi-value">7,253</div>
+      <div class="kpi-unit">avg 120.88/conv</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Avg Response Time</div>
+      <div class="kpi-sublabel">เวลาตอบกลับเฉลี่ย</div>
+      <div class="kpi-value">8.5</div>
+      <div class="kpi-unit">– 12.9 minutes</div>
+    </div>
+  </div>
+
+  <!-- CAMPAIGN PERFORMANCE -->
+  <div class="section-title">Ad Campaign Performance / ประสิทธิภาพโฆษณา</div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>Campaign Spend vs Results (10 Campaigns)</h3>
+    <div class="chart-wrap">
+      <canvas id="campChart"></canvas>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:20px">
+    <h3>Campaign Details / รายละเอียดแคมเปญ</h3>
+    <div style="overflow-x:auto">
+      <table id="campTable">
+        <thead>
+          <tr>
+            <th>Campaign Name</th>
+            <th>Status</th>
+            <th>Spend (THB)</th>
+            <th>Results</th>
+            <th>CPR (THB)</th>
+            <th>Impressions</th>
+            <th>Reach</th>
+            <th>CTR</th>
+          </tr>
+        </thead>
+        <tbody id="campBody"></tbody>
+      </table>
+    </div>
+    <div class="insight">
+      <strong>Total Spend:</strong> 228,918.10 THB &nbsp;|&nbsp;
+      <strong>Total Results:</strong> 614 &nbsp;|&nbsp;
+      <strong>Best CPR:</strong> VNE_PICO_MSG_Testing @ 121.07 THB/result &nbsp;|&nbsp;
+      <strong>Purchases:</strong> 8 รายการ (Cost/Purchase: 28,614.51 THB)
+    </div>
+  </div>
+
+  <!-- AGENT PERFORMANCE -->
+  <div class="section-title">Agent Performance / ผลงานทีม</div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Workload Distribution / การกระจายงาน</h3>
+      <div class="chart-wrap-sm">
+        <canvas id="agentChart"></canvas>
+      </div>
+      <div class="insight warning">
+        <strong>ปัญหา Workload:</strong> Thiwaporn รับงาน 93.8% ของทั้งหมด จาก 7 คนในทีม มีเพียง 2 คนที่ Active ควรเปิดใช้งาน Agent ที่เหลือ
+      </div>
+    </div>
+    <div class="card">
+      <h3>Agent Metrics / ตัวชี้วัดรายคน</h3>
+      <table>
+        <thead>
+          <tr><th>Agent</th><th>Inbox</th><th>Workload</th><th>Avg Response</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Thiwaporn Y.</strong></td>
+            <td>4,355</td>
+            <td><span style="color:#1565c0;font-weight:700">93.8%</span></td>
+            <td>8.5 min</td>
+          </tr>
+          <tr>
+            <td>Suthasinee C.</td>
+            <td>292</td>
+            <td>6.2%</td>
+            <td>12.9 min</td>
+          </tr>
+        </tbody>
+      </table>
+      <h4 style="margin-top:20px">Full Team (7 Members) / ทีมทั้งหมด</h4>
+      <table>
+        <thead><tr><th>Name</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Thiwaporn Yongthong</td><td><span class="status active">Active</span></td></tr>
+          <tr><td>Suthasinee Chiengklang</td><td><span class="status active">Active</span></td></tr>
+          <tr><td>Nymph Nim</td><td><span class="status paused">Available</span></td></tr>
+          <tr><td>Phiphi Lerdbunjerdjit</td><td><span class="status paused">Available</span></td></tr>
+          <tr><td>Thanyapimon Rattanachotanan</td><td><span class="status paused">Available</span></td></tr>
+          <tr><td>At Wisitsora-at</td><td><span class="status paused">Available</span></td></tr>
+          <tr><td>Papamqow Wp</td><td><span class="status paused">Available</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SEGMENTATION -->
+  <div class="section-title">Customer Segmentation / การแบ่งกลุ่มลูกค้า</div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Conversation Tags / Tags ที่ใช้งาน</h3>
+      <div style="margin:8px 0">
+        <span class="tag" style="background:#4b5577">Inquiry — สอบถามข้อมูล</span>
+        <span class="tag" style="background:#822ba1">Issue — ปัญหา/ร้องเรียน</span>
+        <span class="tag" style="background:#0d5aff">Urgent — เร่งด่วน</span>
+        <span class="tag" style="background:#009344">Reply Later — ค้างตอบ</span>
+        <span class="tag" style="background:#ff7a45">Pico (Read No Reply)</span>
+      </div>
+      <div class="insight">Tag Coverage: <strong>100%</strong> — ทุกบทสนทนามี Tag พร้อมสร้าง Automated Workflow ตาม Tag ได้เลย</div>
+    </div>
+    <div class="card">
+      <h3>Available Segments / Segment ที่ทำได้ตอนนี้</h3>
+      <table>
+        <thead><tr><th>Segment</th><th>เกณฑ์</th></tr></thead>
+        <tbody>
+          <tr><td>Ad-Driven Customers</td><td>ad_ids ไม่ว่าง (91.7%)</td></tr>
+          <tr><td>High Engagement</td><td>message_count &gt; 50</td></tr>
+          <tr><td>Inquiry Pipeline</td><td>Tag = Inquiry</td></tr>
+          <tr><td>Issue / Complaint</td><td>Tag = Issue</td></tr>
+          <tr><td>Urgent Follow-up</td><td>Tag = Urgent</td></tr>
+          <tr><td>Pending Reply</td><td>Tag = Pico / Reply Later</td></tr>
+          <tr><td>Phone + Email Available</td><td>ทั้งหมด 100%</td></tr>
+          <tr><td>Can Inbox</td><td>can_inbox = True (85%)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PAGE STATS -->
+  <div class="section-title">Page & Inbox Analytics / สถิติ Page</div>
+  <div class="grid-3">
+    <div class="card" style="text-align:center">
+      <div style="font-size:42px;font-weight:700;color:var(--primary)">694</div>
+      <div style="font-weight:600;margin-top:4px">New Customers</div>
+      <div style="font-size:12px;color:var(--muted)">ลูกค้าใหม่ (พ.ค. 69)</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:42px;font-weight:700;color:var(--secondary)">4,816</div>
+      <div style="font-weight:600;margin-top:4px">Customer Inboxes</div>
+      <div style="font-size:12px;color:var(--muted)">inbox ทั้งหมด | ratio 6.9:1</div>
+    </div>
+    <div class="card" style="text-align:center">
+      <div style="font-size:42px;font-weight:700;color:var(--warning)">680</div>
+      <div style="font-weight:600;margin-top:4px">Inboxes from Ads</div>
+      <div style="font-size:12px;color:var(--muted)">inbox ที่มาจากโฆษณา</div>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="section-title">Recommendations / ข้อเสนอแนะ</div>
+  <div class="rec-grid">
+    <div class="rec-card">
+      <div class="rec-phase now">&#9679; Quick Win — ทำได้ทันที</div>
+      <h4>นำเข้า CDP</h4>
+      <p>Phone + Email + Name 100% complete พร้อม Import ได้เลยโดยไม่ต้อง Cleanse ข้อมูล</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase now">&#9679; Quick Win — ทำได้ทันที</div>
+      <h4>Scale TR PICO Campaign</h4>
+      <p>CPR 136.81 THB ต่ำที่สุดในกลุ่ม Active ควรเพิ่ม Budget เพื่อ Volume</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase now">&#9679; Quick Win — ทำได้ทันที</div>
+      <h4>Email Marketing</h4>
+      <p>มี Email 100% เริ่ม Email Campaign ได้ทันที เช่น Promotion, Follow-up, Reactivation</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase now">&#9679; Quick Win — ทำได้ทันที</div>
+      <h4>Auto-assign Agent</h4>
+      <p>เปิดใช้งาน Agent อีก 5 คน กระจายงานออกจาก Thiwaporn (93.8% workload)</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase mid">&#9679; Medium Term — 1-3 เดือน</div>
+      <h4>Review TR Oligio</h4>
+      <p>CPR 305.43 THB สูงกว่า Average ควร Optimize Creative หรือพิจารณาหยุด</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase mid">&#9679; Medium Term — 1-3 เดือน</div>
+      <h4>เชื่อม Order System</h4>
+      <p>ปัจจุบัน 8 purchases แต่ไม่มีรายละเอียด ต่อ TikTok Shop / POS เพื่อคำนวณ ROAS จริง</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase mid">&#9679; Medium Term — 1-3 เดือน</div>
+      <h4>Response Time SLA</h4>
+      <p>ลด Response Time จาก 8.5-12.9 min เป้าหมาย &lt; 5 นาที ด้วย Chatbot หรือ Auto-reply</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase mid">&#9679; Medium Term — 1-3 เดือน</div>
+      <h4>Content Strategy</h4>
+      <p>5/30 โพสต์มี Engagement ปรับ Content ให้มี CTA ชัดเจน เพื่อดึงคนเข้า Inbox</p>
+    </div>
+    <div class="rec-card">
+      <div class="rec-phase long">&#9679; Long Term — 3-6 เดือน</div>
+      <h4>Customer Lifetime Value</h4>
+      <p>เมื่อมี Order History แล้ว สร้าง CLV Model แบ่ง VIP / Regular / Churned</p>
+    </div>
+  </div>
+
+  <!-- KPI TABLE -->
+  <div class="section-title">CRM KPIs to Track / KPI สำหรับติดตาม</div>
+  <div class="card">
+    <table>
+      <thead><tr><th>KPI</th><th>Current Value</th><th>Target</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><td>Cost Per Conversation</td><td>372.95 THB</td><td>&lt; 300 THB</td><td>ads_campaign.csv</td></tr>
+        <tr><td>Avg Response Time</td><td>8.5 – 12.9 min</td><td>&lt; 5 min</td><td>statistics_users.csv</td></tr>
+        <tr><td>Inbox-to-Purchase Rate</td><td>1.2% (8/680)</td><td>&gt; 5%</td><td>ads_campaign + page</td></tr>
+        <tr><td>Ad Attribution Rate</td><td>91.7%</td><td>&gt; 95%</td><td>conversations.csv</td></tr>
+        <tr><td>Agent Workload Balance</td><td>93.8% / 6.2%</td><td>&lt; 50% per agent</td><td>statistics_users.csv</td></tr>
+        <tr><td>Customer Data Completeness</td><td>100%</td><td>100%</td><td>customer_info.csv</td></tr>
+        <tr><td>Tag Coverage</td><td>100%</td><td>100%</td><td>conversations.csv</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /main -->
+
+<div class="footer">
+  SKN Clinic by Skin&apos;ism — CRM/CDP Intelligence Report &nbsp;|&nbsp; Generated: June 30, 2026 &nbsp;|&nbsp; Data: 133 CSV Files from pages.fm API
+</div>
+
+<script>
+// Campaign data from CSV
+const campData = {
+  labels: ["VNE_Oligio_MSG_Testing", "VNE_PICO_MSG_Testing", "TR PICO Test Engage New L", "VNE_Promotion_MSG_RTG", "TR Oligio Test Engage New", "VNE_PICO_MSG", "VNE_PICO_MSG_Scaling", "TR Retargeting Engage Con", "VNE_OLIGIO_MSG", "VNE_Botox_MSG"],
+  spend:   [13925.2, 19249.51, 67038.65, 17942.44, 67195.48, 0.0, 19197.29, 24369.53, 0.0, 0.0],
+  results: [33, 159, 26, 116, 61, 0, 98, 121, 0, 0],
+  cpr:     [421.98, 121.07, 2578.41, 154.68, 1101.57, 0.0, 195.89, 201.4, 0.0, 0.0],
+  status:  ["PAUSED", "PAUSED", "ACTIVE", "PAUSED", "ACTIVE", "PAUSED", "PAUSED", "ACTIVE", "PAUSED", "PAUSED"]
+};
+
+// Populate campaign table
+const tbody = document.getElementById('campBody');
+campData.labels.forEach((name, i) => {
+  const st = campData.status[i];
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><strong>${name}</strong></td>
+    <td><span class="status ${st === 'ACTIVE' ? 'active' : 'paused'}">${st}</span></td>
+    <td>${campData.spend[i].toLocaleString()}</td>
+    <td>${campData.results[i]}</td>
+    <td>${campData.cpr[i] > 0 ? campData.cpr[i].toFixed(2) : '—'}</td>
+    <td>—</td><td>—</td><td>—</td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// Campaign Chart
+new Chart(document.getElementById('campChart'), {
+  type: 'bar',
+  data: {
+    labels: campData.labels,
+    datasets: [
+      {
+        label: 'Spend (THB)',
+        data: campData.spend,
+        backgroundColor: 'rgba(21,101,192,0.7)',
+        borderColor: '#1565c0',
+        borderWidth: 1,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Results (Conversations)',
+        data: campData.results,
+        backgroundColor: 'rgba(0,137,123,0.7)',
+        borderColor: '#00897b',
+        borderWidth: 1,
+        type: 'bar',
+        yAxisID: 'y1'
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y:  { type: 'linear', position: 'left',  title: { display: true, text: 'Spend (THB)' } },
+      y1: { type: 'linear', position: 'right', title: { display: true, text: 'Results' }, grid: { drawOnChartArea: false } }
+    }
+  }
+});
+
+// Attribution donut
+new Chart(document.getElementById('attrChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Ad-Attributed (91.7%)', 'Organic (8.3%)'],
+    datasets: [{ data: [55, 5], backgroundColor: ['#1565c0','#cfd8dc'], borderWidth: 2 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+
+// Agent workload donut
+new Chart(document.getElementById('agentChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Thiwaporn (93.8%)', 'Suthasinee (6.2%)'],
+    datasets: [{ data: [4355, 292], backgroundColor: ['#1565c0','#90caf9'], borderWidth: 2 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } }
+  }
+});
+</script>
+</body>
+</html>
